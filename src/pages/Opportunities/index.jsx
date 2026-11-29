@@ -97,6 +97,7 @@ function OpportunitiesPage() {
                   <div className="opportunities-request" role="cell">
                     <strong>{opportunity.title}</strong>
                     <small>Publicado em {formatOpportunityDate(opportunity.createdAt)}</small>
+                    {opportunity.myProposalId && <small className="opportunities-proposals">Proposta enviada</small>}
                   </div>
                   <div role="cell"><span className={`opportunities-category category-${opportunity.category.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '')}`}>{opportunity.category}</span></div>
                   <span role="cell">{opportunity.location || 'Não informada'}</span>

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: resolvai-fornecedor
+    runtime: static
+    branch: main
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://resolvai-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import OrderIcon from '../../components/OrderIcon'
+import ServiceContract from '../../components/ServiceContract'
 import { formatOrderCurrency, orderStatuses } from '../../data/orders'
 import { getMyOrder } from '../../services/orders'
 import { useProviderData } from '../../hooks/useProviderData'
@@ -28,13 +29,13 @@ function ServiceOrderPage() {
             <p><OrderIcon name="pin" />{order.location}<span>·</span>Cliente: {order.customer}</p>
             <div className="orders-summary-facts"><strong>{formatOrderCurrency(order.value)}</strong><span><OrderIcon name="calendar" />Prazo: {order.deadline}</span><span><OrderIcon name="shield" />Garantia: {order.guarantee}</span></div>
           </section>
+          <ServiceContract key={order.proposalId} order={order} />
           <div className="orders-service-grid">
             <section className="orders-panel" aria-labelledby="order-status-title"><h2 id="order-status-title">Situação do pedido</h2><p>{orderStatuses[order.status].description}</p><p className="orders-local-note">O status é atualizado conforme o registro do serviço.</p></section>
             <section className="orders-panel" aria-labelledby="order-scope-title"><h2 id="order-scope-title">Escopo do pedido</h2><p className="orders-contract-scope">{order.scope || 'Descrição não informada.'}</p>
               {order.proposalDescription && <><h3>Proposta aceita</h3><p className="orders-contract-scope">{order.proposalDescription}</p></>}
             </section>
           </div>
-          <p className="orders-notice">Chat, contrato assinado e solicitação de conclusão ainda não estão disponíveis nesta tela.</p>
           <button className="orders-button secondary" type="button" onClick={reload}>Atualizar pedido</button>
         </>}
       </div>

@@ -100,3 +100,12 @@
 .send-proposal-feedback { font-size: var(--font-size-ui); }
 @media (max-width: 1050px) { .send-proposal-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } .send-proposal-preview { position: static; } }
 @media (max-width: 760px) { .send-proposal-heading p { font-size: var(--font-size-ui); } .send-proposal-card, .send-proposal-preview { padding: var(--space-5); } .send-proposal-fields { grid-template-columns: minmax(0, 1fr); } .send-proposal-layout { gap: 18px; } }
+
+.proposal-receipt { display: grid; justify-items: start; gap: var(--space-4); }
+.proposal-receipt p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.proposal-receipt-facts { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.proposal-receipt-facts dt { color: var(--color-muted); }
+.proposal-receipt-facts dd { margin: 0; font-weight: 700; }
+.proposal-success-page { max-width: 680px; margin: auto; }
+.proposal-success-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.proposal-success-actions .send-proposal-submit, .proposal-receipt .send-proposal-submit { width: auto; text-decoration: none; }

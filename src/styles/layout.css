@@ -26,3 +26,8 @@
   .provider-mobile-menu svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 }
 @media (max-width: 560px) { .provider-breadcrumb > span, .provider-breadcrumb a, .provider-topbar-account > span:first-child { display: none; } }
+
+.provider-app-shell { height: 100dvh; min-height: 0; overflow: hidden; }
+.provider-main-shell { display: flex; flex-direction: column; height: 100%; }
+.provider-topbar { flex-shrink: 0; }
+.provider-main-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }

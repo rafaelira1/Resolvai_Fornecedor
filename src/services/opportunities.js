@@ -10,6 +10,7 @@ function validOpportunity(item) {
   return item && uuid.test(item.id) && nonempty(item.title) && nonempty(item.category)
     && nonempty(item.specialtyCode) && Number.isFinite(Date.parse(item.createdAt))
     && Number.isSafeInteger(item.proposalsCount) && item.proposalsCount >= 0
+    && (item.myProposalId === undefined || uuid.test(item.myProposalId))
     && optionalText(item.location) && optionalText(item.urgency)
 }
 

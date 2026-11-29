@@ -11,6 +11,7 @@ export function navigateTo(href, { replace = false } = {}) {
   if (destination === current) return
   window.history[replace ? 'replaceState' : 'pushState'](null, '', destination)
   window.dispatchEvent(new Event('popstate'))
+  window.document?.getElementById?.('provider-main')?.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
 }
 
