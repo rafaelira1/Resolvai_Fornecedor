@@ -378,4 +378,21 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## Deploy no Render
 
-O Blueprint em render.yaml publica dist como Static Site. A regra /api/* aponta para https://resolvai-api.onrender.com; a segunda regra mantém as rotas do app ao atualizar a página. Publique a API Node atualizada antes do Fornecedor, pois a listagem da própria proposta e o reenvio dependem dela.
+O Blueprint em `render.yaml` publica `dist` como Static Site (`resolvai-fornecedor`),
+no mesmo formato do front do Cliente. A única regra de rota serve o `index.html` em
+qualquer caminho, para o app funcionar ao atualizar a página.
+
+1. No Render, **New > Blueprint** e selecione este repositório.
+2. Preencha `VITE_API_BASE_URL` com a URL da API, sem `/api/v1` (ex.:
+   `https://resolvai-api.onrender.com`). A variável é lida no build: ao mudá-la, rode
+   um novo deploy do Fornecedor.
+3. Na API, acrescente a URL do Fornecedor em `CORS_ALLOWED_ORIGINS`, separada por
+   vírgula e mantendo a do Cliente. Isso libera as chamadas do navegador e o link de
+   retorno da recuperação de senha (`/redefinir-senha`).
+4. No Supabase (Authentication > URL Configuration > Redirect URLs), acrescente
+   `https://<url-do-fornecedor>/redefinir-senha`.
+
+O deploy só acontece depois que o CI do GitHub (`.github/workflows/ci.yml`: lint,
+testes e build) passa (`autoDeployTrigger: checksPass`). Publique a API Node
+atualizada antes do Fornecedor, pois o feed de oportunidades usa `excludeMine` e o
+ajuste de proposta depende dela.
