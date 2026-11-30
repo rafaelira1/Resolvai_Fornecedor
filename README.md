@@ -224,7 +224,7 @@ Não há novas chaves, migrações ou configurações do Supabase no frontend.
 
 `/ajuda` reúne perguntas e respostas sobre o caminho do fornecedor, da oportunidade
 ao serviço concluído, no mesmo formato da Central de ajuda do Cliente. O link fica
-no rodapé do menu lateral, acima de “Sair da conta”. O conteúdo está em
+no rodapé do menu lateral, acima do bloco do usuário. O conteúdo está em
 `src/data/helpTopics.js` e não consulta a API.
 
 ## Fluxo de pedidos integrado à API

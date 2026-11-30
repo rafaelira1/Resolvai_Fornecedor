@@ -166,3 +166,15 @@ test('Central de ajuda opens from the sidebar inside the provider shell, with pr
   assert.ok(topics.length >= 10)
   assert.ok(topics.every(topic => topic.findByType('summary') && topic.findAllByType('p').length > 0))
 })
+
+test('Sair da conta lives on the profile page, not in the sidebar, and ends the session', async t => {
+  const app = await application(t)
+  const signOut = () => app.renderer.root.findAllByType('a').filter(node => node.children.some(child => child === 'Sair da conta'))
+  assert.equal(signOut().length, 0, 'the sidebar no longer has the sign-out link')
+  await app.go('/meu-perfil')
+  assert.equal(signOut().length, 1)
+  assert.equal(signOut()[0].props.href, '/login')
+  assert.ok(app.auth.getSnapshot())
+  await act(async () => signOut()[0].props.onClick())
+  assert.equal(app.auth.getSnapshot(), null, 'the session is cleared')
+})

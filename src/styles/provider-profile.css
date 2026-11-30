@@ -183,3 +183,13 @@
 .profile-edit-button, .profile-save-button, .profile-cancel-button { min-height: var(--control-height); border-radius: var(--radius-sm); box-shadow: none; font-size: var(--font-size-ui); font-weight: var(--font-weight-semibold); }
 .profile-edit-button:hover, .profile-save-button:hover { transform: none; box-shadow: none; }
 @media (max-width: 760px) { .profile-page-heading { align-items: flex-start; gap: 14px; } .profile-page-heading div > span { display: block; } .profile-page-heading p { display: block; } .profile-identity-card { padding: var(--space-5); } .profile-card { padding: var(--space-5); } .profile-fields-grid { grid-template-columns: minmax(0, 1fr); } .profile-field.wide { grid-column: auto; } .profile-edit-button { min-width: auto; padding-inline: 14px; font-size: var(--font-size-small); } }
+
+/* Sessão: sair da conta */
+.profile-session-card { margin-top: var(--space-6); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); }
+.profile-session-card h2 { margin: 0; font-family: var(--font-main, 'Rajdhani', sans-serif); font-size: var(--font-size-section-title); font-weight: var(--font-weight-semibold); }
+.profile-session-card p { margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--font-size-ui); }
+.profile-signout-button { min-height: var(--control-height); padding: 0 var(--space-5); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid #f2c8c1; border-radius: var(--radius-sm); color: #a12c20; background: var(--color-danger-soft); font-size: var(--font-size-ui); font-weight: var(--font-weight-bold); text-decoration: none; cursor: pointer; }
+.profile-signout-button:hover { border-color: #e9897c; }
+.profile-signout-button:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.profile-signout-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 520px) { .profile-signout-button { width: 100%; } }

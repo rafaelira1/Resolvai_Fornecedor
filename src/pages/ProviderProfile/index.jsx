@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react'
 import { useProviderSession } from '../../hooks/useProviderSession'
+import { authSession } from '../../services/session'
 import { getServiceCategories } from '../../services/serviceCategories'
 import { useProviderData } from '../../hooks/useProviderData'
 import { providerCacheKeys } from '../../services/providerCacheData'
@@ -128,6 +129,10 @@ function ProviderProfilePage() {
             </fieldset>
           </form>
         </div>
+        <section className="profile-card profile-session-card" aria-labelledby="profile-session-title">
+          <div><h2 id="profile-session-title">Sessão</h2><p>Encerre o acesso desta conta neste dispositivo.</p></div>
+          <a className="profile-signout-button" href="/login" onClick={() => authSession.logout()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v14h5m5-12 5 5-5 5m-5-5h10" /></svg>Sair da conta</a>
+        </section>
       </section>
     </div>
   )

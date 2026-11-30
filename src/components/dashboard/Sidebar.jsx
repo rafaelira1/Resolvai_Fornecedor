@@ -1,7 +1,6 @@
 import { BrandLockup } from '../BrandLogo'
 import OrderIcon from '../OrderIcon'
 import { useProviderSession } from '../../hooks/useProviderSession'
-import { authSession } from '../../services/session'
 import '../../styles/sidebar.css'
 
 const navigation = [
@@ -27,7 +26,6 @@ export default function ProviderSidebar({ activePage = 'home', isHome = false, m
           {navigation.map(item => <a key={item.id} href={item.href} aria-current={currentPage === item.id ? 'page' : undefined} onClick={onNavigate}><OrderIcon name={item.icon} /><span>{item.label}</span></a>)}
         </nav>
         <a className="provider-sidebar-help" href="/ajuda" aria-current={currentPage === 'help' ? 'page' : undefined} onClick={onNavigate}><OrderIcon name="help" /><span>Central de ajuda</span><OrderIcon name="next" /></a>
-        <a className="provider-sidebar-signout" href="/login" onClick={() => { authSession.logout(); onNavigate?.() }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v14h5m5-12 5 5-5 5m-5-5h10" /></svg><span>Sair da conta</span></a>
       </div>
       <a className="provider-sidebar-account" href="/meu-perfil" onClick={onNavigate} aria-current={currentPage === 'profile' ? 'page' : undefined} aria-label={`${displayName}, abrir meu perfil`}>
         <span className="provider-sidebar-initials" aria-hidden="true">{initials}</span>
