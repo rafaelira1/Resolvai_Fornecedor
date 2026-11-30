@@ -202,6 +202,21 @@ A simulação de taxa não altera o valor total salvo no banco.
 Um pedido indisponível retorna aviso, sem selecionar outro registro. Um 404
 nesse recurso preserva a sessão profissional.
 
+Após o envio, a tela de sucesso cabe em uma única tela: confirma o envio, resume
+valor, prazo, início e garantia e leva para Propostas enviadas, para o ajuste da
+proposta ou de volta às oportunidades.
+
+### Propostas enviadas
+
+`/oportunidades?aba=propostas` lista as propostas em aberto do fornecedor
+(Enviada ou Visualizada, em pedido ainda aberto), via
+`GET /api/v1/provider/proposals?status=sent|viewed`, percorrendo todas as páginas.
+Propostas escolhidas aparecem em Meus Pedidos. Cada linha abre a proposta
+(`/oportunidades/proposta?id=<pedido>&proposta=<proposta>&modo=ver`) ou o ajuste,
+que reenvia pelo `PATCH .../oportunidades/{id}/propostas/{proposalId}`.
+A aba Oportunidades pede `excludeMine=true` ao `GET .../oportunidades`, então os
+pedidos em que o fornecedor já enviou proposta não aparecem, nem nos totais.
+
 As duas rotas usam a mesma configuração `VITE_API_BASE_URL` do cadastro/perfil.
 Não há novas chaves, migrações ou configurações do Supabase no frontend.
 

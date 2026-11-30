@@ -5,11 +5,11 @@ const count = value => Number.isSafeInteger(value) && value >= 0
 const date = value => text(value) && Number.isFinite(Date.parse(value))
 
 export const providerCacheKeys = {
-  orders: 'my-orders', summary: 'provider-summary', categories: 'specialties',
+  orders: 'my-orders', summary: 'provider-summary', categories: 'specialties', openProposals: 'open-proposals',
   order: id => `my-order:${id}`,
   opportunity: id => `opportunity:${id}`,
-  opportunities: ({ page = 1, pageSize = 10, search = '', category = '', sort = 'recent' } = {}) =>
-    `opportunities:${JSON.stringify({ page, pageSize, search: search.trim(), category, sort })}`,
+  opportunities: ({ page = 1, pageSize = 10, search = '', category = '', sort = 'recent', excludeMine = false } = {}) =>
+    `opportunities:${JSON.stringify({ page, pageSize, search: search.trim(), category, sort, excludeMine })}`,
 }
 
 function validOrder(order) {
@@ -17,6 +17,13 @@ function validOrder(order) {
     && ['accepted', 'in_progress', 'completed', 'cancelled'].includes(order.status)
     && Number.isFinite(order.value) && order.value > 0 && date(order.createdAt)
     && ['title', 'customer', 'location', 'deadline', 'guarantee', 'scope', 'proposalDescription'].every(field => text(order[field]))
+}
+
+function validOpenProposal(item) {
+  return item && uuid(item.id) && uuid(item.orderId) && ['Sent', 'Viewed'].includes(item.status)
+    && text(item.orderTitle) && item.orderTitle.trim() !== '' && item.orderStatus === 'Pending'
+    && Number.isFinite(item.value) && item.value > 0 && date(item.createdAt)
+    && ['orderCategory', 'orderLocation', 'deadline', 'description', 'warranty'].every(field => optionalText(item[field]))
 }
 
 function validOpportunity(item) {
@@ -34,6 +41,7 @@ export function validProviderCacheData(key, data) {
       && ['total', 'sent', 'viewed', 'chosen', 'notChosen'].every(field => count(data.proposals[field]))
       && data.proposals.total === data.proposals.sent + data.proposals.viewed + data.proposals.chosen + data.proposals.notChosen
   }
+  if (key === providerCacheKeys.openProposals) return Array.isArray(data) && data.every(validOpenProposal)
   if (key === providerCacheKeys.categories) {
     return Array.isArray(data) && data.every(item => item && text(item.id) && text(item.name) && text(item.icon))
   }

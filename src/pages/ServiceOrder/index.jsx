@@ -36,7 +36,6 @@ function ServiceOrderPage() {
               {order.proposalDescription && <><h3>Proposta aceita</h3><p className="orders-contract-scope">{order.proposalDescription}</p></>}
             </section>
           </div>
-          <button className="orders-button secondary" type="button" onClick={reload}>Atualizar pedido</button>
         </>}
       </div>
 

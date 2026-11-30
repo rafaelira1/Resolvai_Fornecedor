@@ -77,3 +77,14 @@ test('only known read data is persisted, and profile confirmation retains only t
   assert.ok(cache.read('correct-profile', providerCacheKeys.orders))
   assert.doesNotMatch(saved.getItem(key), /private-token|private-password|auth-session/)
 })
+
+test('saved open proposals are restored only when every record has the expected shape', async () => {
+  const { providerCacheKeys, validProviderCacheData } = await import('../src/services/providerCacheData.js')
+  const proposal = { id: '40000000-0000-4000-8000-000000000001', orderId: '20000000-0000-4000-8000-000000000001', orderTitle: 'Pedido', orderStatus: 'Pending', status: 'Sent', value: 100, createdAt: '2026-11-01T12:00:00Z' }
+  assert.equal(validProviderCacheData(providerCacheKeys.openProposals, [proposal]), true)
+  assert.equal(validProviderCacheData(providerCacheKeys.openProposals, []), true)
+  for (const bad of [{ ...proposal, status: 'Chosen' }, { ...proposal, orderStatus: 'Cancelled' }, { ...proposal, value: 0 }, { ...proposal, id: 'x' }, null]) {
+    assert.equal(validProviderCacheData(providerCacheKeys.openProposals, [bad]), false)
+  }
+  assert.equal(validProviderCacheData(providerCacheKeys.openProposals, { items: [] }), false)
+})

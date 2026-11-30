@@ -14,11 +14,11 @@ function storage(value) {
   return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) }
 }
 
-async function renderPage(t, fetcher, screen = 'OpportunitiesPage') {
+async function renderPage(t, fetcher, screen = 'OpportunitiesPage', search = `?id=${id}`) {
   const previous = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch, act: globalThis.IS_REACT_ACT_ENVIRONMENT }
   const events = new EventTarget()
   const session = { sessionId: 'professional-session', accessToken: 'test-token', refreshToken: 'refresh', tokenType: 'bearer', expiresAtUtc: '2099-01-01T00:00:00Z', user: { id: providerId, name: 'Teste', email: 'test@example.invalid', role: 'Prestador', isActive: true } }
-  Object.assign(events, { localStorage: storage(), sessionStorage: storage(session), location: { search: `?id=${id}` } })
+  Object.assign(events, { localStorage: storage(), sessionStorage: storage(session), location: { search } })
   globalThis.window = events
   globalThis.document = { title: '' }
   globalThis.fetch = fetcher
@@ -76,15 +76,22 @@ test('loading, empty results and a failed request are distinct, with retry retur
   })
   assert.match(screen.text(), /Carregando oportunidades/)
   assert.doesNotMatch(screen.text(), /Nenhuma oportunidade encontrada/)
-  await act(async () => release(Response.json(page({ items: [], totalItems: 0, totalPages: 0 }))))
-  assert.match(screen.text(), /Nenhuma oportunidade encontrada/)
-  mode = 'error'
-  await screen.click('Atualizar')
+  await act(async () => release(Response.json({}, { status: 500 })))
   assert.ok(screen.renderer.root.findByProps({ role: 'alert' }))
   assert.doesNotMatch(screen.text(), /Nenhuma oportunidade encontrada/)
+  assert.equal(screen.button('Atualizar'), undefined, 'the feed has no manual refresh button; reloading the page refreshes it')
   mode = 'success'
   await screen.click('Tentar novamente')
   assert.match(screen.text(), /Pedido real elétrico/)
+})
+
+test('an empty result is distinct from loading and from a failed request', async t => {
+  let release
+  const screen = await renderPage(t, async () => new Promise(resolve => { release = resolve }))
+  assert.match(screen.text(), /Carregando oportunidades/)
+  await act(async () => release(Response.json(page({ items: [], totalItems: 0, totalPages: 0 }))))
+  assert.match(screen.text(), /Nenhuma oportunidade encontrada/)
+  assert.equal(screen.renderer.root.findAllByProps({ role: 'alert' }).length, 0)
 })
 
 test('late responses from abandoned filters cannot replace the current specialty results', async t => {
@@ -114,7 +121,8 @@ test('details follow the reference with scope, services, photos and the real cli
   assert.match(screen.text(), /Escopo do Pedido|Serviços Necessários|Substituir tomada/)
   assert.equal(screen.renderer.root.findByType('img').props.src, 'https://example.invalid/foto.jpg')
   const proposalLinks = screen.renderer.root.findAllByType('a').filter(node => node.children.some(child => child === 'Enviar Proposta'))
-  assert.equal(proposalLinks.length, 2)
+  assert.equal(proposalLinks.length, 1, 'a single send-proposal action, in the side panel')
+  assert.equal(screen.renderer.root.findAllByType('a').filter(node => node.children.some(child => child === 'Voltar ao Feed')).length, 0)
   assert.ok(proposalLinks.every(node => node.props.href === `/oportunidades/proposta?id=${id}`))
   assert.doesNotMatch(screen.text(), /Pedir Esclarecimento|esclarecimentos estarão/)
   assert.doesNotMatch(screen.text(), /Ana Rodrigues|92%|Análise de Compatibilidade|Taxa de avaliação|Sempre em dia|R\$/)
@@ -217,22 +225,20 @@ test('an uncertain submission locks its draft and reuses the same request identi
   assert.match(screen.text(), /Proposta enviada com sucesso/)
 })
 
-test('complete feeds filter immediately, and Update A → B → A never forces a cached filter again', async t => {
+test('complete feeds filter immediately, and switching A → B → A never requests the server again', async t => {
   let calls = 0
   const hydraulic = { ...item, id: secondId, specialtyCode: 'hidraulica', category: 'Hidráulica', title: 'Reparo hidráulico salvo' }
   const screen = await renderPage(t, async () => { calls++; return Response.json(page({ items: [item, hydraulic], totalItems: 2 })) })
   assert.equal(calls, 1)
-  await screen.click('Atualizar')
-  assert.equal(calls, 2)
   await screen.click('Hidráulica')
   assert.match(screen.text(), /Reparo hidráulico salvo/)
   assert.doesNotMatch(screen.text(), /Pedido real elétrico/)
-  assert.equal(calls, 2, 'a complete, authorized feed is filtered locally')
+  assert.equal(calls, 1, 'a complete, authorized feed is filtered locally')
   await screen.click('Todos')
   assert.match(screen.text(), /Pedido real elétrico/)
-  assert.equal(calls, 2, 'returning to the manually refreshed filter reuses its result')
+  assert.equal(calls, 1, 'returning to the first filter reuses its result')
   await screen.click('Todos')
-  assert.equal(calls, 2)
+  assert.equal(calls, 1)
 })
 
 test('hover/focus prefetch and opening detail share one pending read, then reuse its saved result', async t => {
@@ -253,4 +259,111 @@ test('hover/focus prefetch and opening detail share one pending read, then reuse
   await screen.show('OpportunityDetailsPage')
   assert.match(screen.text(), /Detalhe preparado antes do clique/)
   assert.equal(detailCalls, 1)
+})
+
+const proposalId = '40000000-0000-4000-8000-000000000001'
+const listed = (changes = {}) => ({ id: proposalId, orderId: id, orderTitle: 'Pedido real elétrico', orderCategory: 'Elétrica', orderLocation: 'Fortaleza, CE', orderStatus: 'Pending', status: 'Sent', value: 1450, deadline: '3 dias', warranty: '90 dias', createdAt: '2026-11-02T12:00:00Z', ...changes })
+const proposalPage = (items, changes = {}) => ({ items, page: 1, pageSize: 50, totalItems: items.length, totalPages: Math.ceil(items.length / 50), counts: { total: 0, sent: 0, viewed: 0, chosen: 0, notChosen: 0 }, ...changes })
+const fullProposal = (changes = {}) => ({ id: proposalId, orderId: id, status: 'Sent', value: 1450, deadline: '3 dias', startDate: '2099-01-10', description: 'Diagnóstico e reparo completo do circuito elétrico.', materials: 'Tomada', warranty: { period: '90 dias', type: 'Reexecução gratuita', text: '90 dias - Reexecução gratuita' }, portfolio: [], createdAt: '2026-11-02T12:00:00Z', ...changes })
+
+test('the feed asks the API to hide orders already answered by this provider and links the sent proposals tab', async t => {
+  const calls = []
+  const screen = await renderPage(t, async url => {
+    calls.push(new URL(url, 'http://test.invalid').searchParams)
+    return Response.json(page())
+  })
+  assert.equal(calls[0].get('excludeMine'), 'true')
+  assert.match(screen.text(), /Pedido real elétrico/)
+  const tabs = screen.renderer.root.findAllByType('a').filter(node => ['Oportunidades', 'Propostas enviadas'].includes(node.children[0]))
+  assert.deepEqual(tabs.map(node => [node.props.href, node.props['aria-current']]), [['/oportunidades', 'page'], ['/oportunidades?aba=propostas', undefined]])
+  await screen.click('Elétrica')
+  assert.ok(calls.every(query => query.get('excludeMine') === 'true'), 'every filter, search and page keeps the exclusion')
+})
+
+test('an empty feed points to the sent proposals when everything was answered', async t => {
+  const screen = await renderPage(t, async () => Response.json(page({ items: [], totalItems: 0, totalPages: 0 })))
+  assert.match(screen.text(), /Nenhuma oportunidade encontrada/)
+  assert.match(screen.text(), /Confira Propostas enviadas/)
+})
+
+test('the sent proposals tab lists only open proposals with a link to each proposal', async t => {
+  const calls = []
+  const viewedId = '40000000-0000-4000-8000-000000000002'
+  const cancelledId = '40000000-0000-4000-8000-000000000003'
+  const screen = await renderPage(t, async url => {
+    const query = new URL(url, 'http://test.invalid').searchParams
+    assert.ok(url.startsWith('/api/v1/provider/proposals?'))
+    calls.push(query.get('status'))
+    if (query.get('status') === 'sent') return Response.json(proposalPage([listed(), listed({ id: cancelledId, orderTitle: 'Pedido cancelado', orderStatus: 'Cancelled' })]))
+    return Response.json(proposalPage([listed({ id: viewedId, orderId: secondId, orderTitle: 'Pedido visualizado', status: 'Viewed', createdAt: '2026-11-05T12:00:00Z' })]))
+  }, 'OpportunitiesPage', '?aba=propostas')
+  assert.deepEqual(calls, ['sent', 'viewed'])
+  assert.match(screen.text(), /Pedido real elétrico/)
+  assert.match(screen.text(), /Pedido visualizado/)
+  assert.match(screen.text(), /Visualizada/)
+  assert.doesNotMatch(screen.text(), /Pedido cancelado/)
+  assert.match(screen.text(), /Exibindo ","2"," de ","2"," propostas/)
+  const titles = screen.renderer.root.findAll(node => node.props.className === 'opportunities-request').map(node => node.findByType('strong').children[0])
+  assert.deepEqual(titles, ['Pedido visualizado', 'Pedido real elétrico'], 'most recent first')
+  const view = screen.renderer.root.findByProps({ 'aria-label': 'Ver proposta para Pedido real elétrico' })
+  assert.equal(view.props.href, `/oportunidades/proposta?id=${id}&proposta=${proposalId}&modo=ver`)
+  assert.equal(screen.renderer.root.findAllByProps({ 'aria-label': 'Ajustar proposta para Pedido real elétrico' }).length, 0, 'adjusting lives on the My proposal screen')
+  assert.doesNotMatch(screen.text(), /Buscar pedidos/)
+  assert.equal(screen.button('Atualizar'), undefined, 'no manual refresh button; reloading the page refreshes the list')
+})
+
+test('without open proposals the tab says so and offers the feed', async t => {
+  const screen = await renderPage(t, async () => Response.json(proposalPage([])), 'OpportunitiesPage', '?aba=propostas')
+  assert.match(screen.text(), /Nenhuma proposta em aberto/)
+  assert.equal(screen.renderer.root.findAllByType('a').find(node => node.children.includes('Ver oportunidades')).props.href, '/oportunidades')
+})
+
+test('the success screen summarizes the proposal and leads to sent proposals or to adjusting it', async t => {
+  const screen = await renderPage(t, async (url, options) => {
+    if (options.method !== 'POST') return Response.json({ ...item, description: 'Descrição real', photos: [] })
+    const data = JSON.parse(options.body.get('proposal'))
+    return Response.json({ id: data.requestId, orderId: id, status: 'Sent', value: data.valueCents / 100, deadline: data.deadline, warranty: { period: data.guaranteePeriod, type: data.guaranteeType }, portfolio: [] }, { status: 201 })
+  }, 'SendProposalPage')
+  await act(async () => screen.renderer.root.findByProps({ name: 'value' }).props.onChange({ target: { value: '145000' } }))
+  await act(async () => screen.renderer.root.findByProps({ name: 'description' }).props.onChange({ target: { value: 'Diagnóstico e reparo completo do circuito elétrico.' } }))
+  await act(async () => screen.renderer.root.findByType('form').props.onSubmit({ preventDefault() {}, currentTarget: { reportValidity: () => true } }))
+  assert.match(screen.text(), /Proposta enviada com sucesso/)
+  assert.match(screen.text(), /Resumo da proposta/)
+  assert.match(screen.text(), /1\.450,00/)
+  assert.match(screen.text(), /90 dias · Reexecução gratuita/)
+  const links = screen.renderer.root.findAllByType('a')
+  assert.equal(links.find(node => node.children.includes('Ver propostas enviadas')).props.href, '/oportunidades?aba=propostas')
+  assert.match(links.find(node => node.children.includes('Ajustar proposta')).props.href, new RegExp(`^/oportunidades/proposta\\?id=${id}&proposta=[0-9a-f-]{36}$`))
+})
+
+test('a proposal linked from the sent list opens in edit mode even when the order omits myProposalId, and the update reports success', async t => {
+  const patches = []
+  const screen = await renderPage(t, async (url, options) => {
+    if (url.endsWith(`/oportunidades/${id}`)) return Response.json({ ...item, description: 'Descrição real', photos: [] })
+    assert.ok(url.endsWith(`/oportunidades/${id}/propostas/${proposalId}`))
+    if (options.method === 'PATCH') { patches.push(JSON.parse(options.body)); return Response.json(fullProposal({ value: 1600 })) }
+    return Response.json(fullProposal())
+  }, 'SendProposalPage', `?id=${id}&proposta=${proposalId}`)
+  assert.match(screen.text(), /Editar proposta/)
+  assert.equal(screen.renderer.root.findByProps({ name: 'deadline' }).props.value, '3 dias')
+  await act(async () => screen.renderer.root.findByProps({ name: 'value' }).props.onChange({ target: { value: '160000' } }))
+  await act(async () => screen.renderer.root.findByType('form').props.onSubmit({ preventDefault() {}, currentTarget: { reportValidity: () => true } }))
+  assert.equal(patches.length, 1)
+  assert.equal(patches[0].valueCents, 160000)
+  assert.match(screen.text(), /Proposta atualizada com sucesso/)
+  await act(async () => screen.button('Ajustar novamente').props.onClick())
+  assert.match(screen.text(), /Editar proposta/)
+})
+
+test('My proposal screen offers only Visualizar Pedido and Ajustar proposta as navigation', async t => {
+  const screen = await renderPage(t, async url => url.endsWith(`/oportunidades/${id}`)
+    ? Response.json({ ...item, description: 'Descrição real', photos: [] })
+    : Response.json(fullProposal()), 'SendProposalPage', `?id=${id}&proposta=${proposalId}&modo=ver`)
+  assert.match(screen.text(), /Minha proposta/)
+  const links = screen.renderer.root.findAllByType('a')
+  const labelled = label => links.filter(node => node.children.some(child => child === label))
+  assert.equal(labelled('Visualizar Pedido')[0].props.href, `/oportunidades/detalhes?id=${id}`)
+  assert.equal(labelled('Propostas enviadas').length, 0)
+  assert.equal(labelled('Voltar ao pedido').length, 0)
+  assert.equal(labelled('Ajustar proposta')[0].props.href, `/oportunidades/proposta?id=${id}&proposta=${proposalId}`)
 })

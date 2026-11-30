@@ -20,10 +20,10 @@ function DetailIcon({ name }) {
   return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">{paths[name]}</svg>
 }
 
-function ProposalButton({ compact = false, opportunity }) {
+function ProposalButton({ opportunity }) {
   const { id, myProposalId } = opportunity
   const mode = myProposalId ? '&modo=ver' : ''
-  return <a className={`request-proposal-button${compact ? ' request-proposal-button-compact' : ''}`} href={'/oportunidades/proposta?id=' + encodeURIComponent(id) + mode}><DetailIcon name="pencil" />{myProposalId ? 'Ver minha proposta' : 'Enviar Proposta'}</a>
+  return <a className="request-proposal-button" href={'/oportunidades/proposta?id=' + encodeURIComponent(id) + mode}><DetailIcon name="pencil" />{myProposalId ? 'Ver minha proposta' : 'Enviar Proposta'}</a>
 }
 
 function ProblemPhoto({ photo, index, onOpen }) {
@@ -70,10 +70,6 @@ function OpportunityDetailsPage() {
       <div className="request-detail-container">
         <header className="request-detail-heading">
           <div><h1>Detalhe do Pedido</h1><p>Leia o escopo completo antes de enviar sua proposta.</p></div>
-          <div className="request-heading-actions">
-            <a className="request-back-button" href="/oportunidades"><DetailIcon name="arrow" />Voltar ao Feed</a>
-            {opportunity && <ProposalButton compact opportunity={opportunity} />}
-          </div>
         </header>
         {loading && <section className="request-card request-feedback" role="status"><span className="request-loading-indicator" aria-hidden="true" />Carregando pedido…</section>}
         {error && <section className="request-card request-feedback" role="alert"><p>{error.status === 404 ? 'Este pedido não está mais disponível ou não corresponde às suas especialidades.' : error.message}</p><button className="request-back-button" type="button" onClick={reload}>Tentar novamente</button></section>}

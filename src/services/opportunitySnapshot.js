@@ -11,7 +11,8 @@ export function opportunityFilters(key) {
     return value && Number.isSafeInteger(value.page) && value.page > 0
       && Number.isSafeInteger(value.pageSize) && value.pageSize > 0 && value.pageSize <= 50
       && typeof value.search === 'string' && typeof value.category === 'string'
-      && ['recent', 'proposals'].includes(value.sort) ? value : null
+      && ['recent', 'proposals'].includes(value.sort)
+      && (value.excludeMine === undefined || typeof value.excludeMine === 'boolean') ? value : null
   } catch { return null }
 }
 
@@ -21,13 +22,16 @@ export function deriveOpportunityPage(key, entries) {
   if (!wanted) return null
   const candidates = [...(entries ?? [])].filter(([sourceKey, entry]) => {
     const filter = opportunityFilters(sourceKey)
+    // A list that already hides answered orders cannot stand in for one that shows them.
     return filter?.page === 1 && filter.sort === 'recent' && !filter.category && !filter.search
+      && (!filter.excludeMine || wanted.excludeMine)
       && Array.isArray(entry.data?.items) && entry.data.totalItems === entry.data.items.length
   }).sort((a, b) => b[1].at - a[1].at)
   const source = candidates[0]?.[1]
   if (!source) return null
   const search = normalize(wanted.search?.trim())
-  let items = source.data.items.filter(item => (!wanted.category || item.specialtyCode === wanted.category)
+  let items = source.data.items.filter(item => (!wanted.excludeMine || item.myProposalId === undefined)
+    && (!wanted.category || item.specialtyCode === wanted.category)
     && (!search || normalize([item.title, item.category, item.location].filter(value => value != null).join(' ')).includes(search)))
   // Stable sort preserves the server's order, including timestamps with sub-ms precision.
   if (wanted.sort === 'proposals') items = [...items].sort((a, b) => a.proposalsCount - b.proposalsCount)

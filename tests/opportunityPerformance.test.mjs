@@ -68,3 +68,15 @@ test('a complete snapshot is scoped to its account and fresh derived filters nee
   now += 30_001
   assert.equal(cache.read('account-a', filtered).fresh, false)
 })
+
+test('a complete cached feed derives the list without answered orders, but a list that hid them cannot stand in for the full one', () => {
+  const mk = (id, extra = {}) => ({ id, title: id, category: 'Elétrica', specialtyCode: 'eletrica', location: 'Fortaleza', createdAt: '2026-11-01T12:00:00Z', proposalsCount: 1, ...extra })
+  const answered = mk('b', { myProposalId: '40000000-0000-4000-8000-000000000001' })
+  const full = { at: 1, data: { items: [mk('a'), answered, mk('c')], page: 1, pageSize: 10, totalItems: 3, totalPages: 1, specialties: [] } }
+  const derived = deriveOpportunityPage(keys.opportunities({ excludeMine: true }), [[keys.opportunities(), full]])
+  assert.deepEqual(derived.data.items.map(item => item.id), ['a', 'c'])
+  assert.equal(derived.data.totalItems, 2)
+  const hidden = { at: 1, data: { ...full.data, items: [mk('a'), mk('c')], totalItems: 2 } }
+  assert.equal(deriveOpportunityPage(keys.opportunities(), [[keys.opportunities({ excludeMine: true }), hidden]]), null)
+  assert.ok(deriveOpportunityPage(keys.opportunities({ excludeMine: true }), [[keys.opportunities({ excludeMine: true }), hidden]]))
+})
