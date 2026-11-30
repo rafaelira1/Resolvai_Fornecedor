@@ -147,3 +147,22 @@ test('feed, opportunity details, proposal form and profile reuse previously view
   assert.equal(app.calls.filter(path => path.includes('/oportunidades?') && path.includes('pageSize=10')).length, 0, 'the complete Home feed already covers this page')
   assert.equal(app.calls.filter(path => path === '/api/v1/fornecedores/me').length, 1)
 })
+
+test('Central de ajuda opens from the sidebar inside the provider shell, with provider topics', async t => {
+  const app = await application(t)
+  const helpLink = () => app.renderer.root.findAllByType('a').find(node => node.props.href === '/ajuda')
+  assert.ok(helpLink(), 'the sidebar links to the help center')
+  assert.equal(helpLink().props['aria-current'], undefined)
+  const before = app.calls.length
+  await app.go('/ajuda')
+  assert.deepEqual(app.fullLoads, [])
+  assert.match(app.text(), /Central de ajuda/)
+  assert.match(app.text(), /Como envio uma proposta\?/)
+  assert.match(app.text(), /Posso ajustar uma proposta já enviada\?/)
+  assert.doesNotMatch(app.text(), /Como crio um pedido\?|Gerar Pix/, 'client-only topics stay out of the provider help')
+  assert.equal(helpLink().props['aria-current'], 'page')
+  assert.equal(app.calls.length, before, 'the help center needs no API request')
+  const topics = app.renderer.root.findAllByType('details')
+  assert.ok(topics.length >= 10)
+  assert.ok(topics.every(topic => topic.findByType('summary') && topic.findAllByType('p').length > 0))
+})

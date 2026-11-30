@@ -220,6 +220,13 @@ pedidos em que o fornecedor já enviou proposta não aparecem, nem nos totais.
 As duas rotas usam a mesma configuração `VITE_API_BASE_URL` do cadastro/perfil.
 Não há novas chaves, migrações ou configurações do Supabase no frontend.
 
+## Central de ajuda
+
+`/ajuda` reúne perguntas e respostas sobre o caminho do fornecedor, da oportunidade
+ao serviço concluído, no mesmo formato da Central de ajuda do Cliente. O link fica
+no rodapé do menu lateral, acima de “Sair da conta”. O conteúdo está em
+`src/data/helpTopics.js` e não consulta a API.
+
 ## Fluxo de pedidos integrado à API
 
 - `/pedidos`: pedidos cuja proposta do fornecedor autenticado foi escolhida.

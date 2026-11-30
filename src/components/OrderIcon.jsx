@@ -8,6 +8,7 @@ function OrderIcon({ name }) {
     check: <path d="m5 12 4 4L19 6" />,
     arrow: <path d="m14 6-6 6 6 6" />,
     next: <path d="m9 6 6 6-6 6" />,
+    help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.7-2.5 1.9-2.5 4" /><path d="M12 17h.01" /></>,
     camera: <><path d="M3 7h5l2-3h4l2 3h5v14H3Z" /><circle cx="12" cy="13" r="4" /></>,
     document: <><path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8m-8 4h6" /></>,
     shield: <><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z" /><path d="m8 12 3 3 5-6" /></>,
