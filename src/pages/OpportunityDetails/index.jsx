@@ -20,8 +20,10 @@ function DetailIcon({ name }) {
   return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">{paths[name]}</svg>
 }
 
-function ProposalButton({ compact = false, id }) {
-  return <a className={`request-proposal-button${compact ? ' request-proposal-button-compact' : ''}`} href={`/oportunidades/proposta?id=${encodeURIComponent(id)}`}><DetailIcon name="pencil" />Enviar Proposta</a>
+function ProposalButton({ compact = false, opportunity }) {
+  const { id, myProposalId } = opportunity
+  const mode = myProposalId ? '&modo=ver' : ''
+  return <a className={`request-proposal-button${compact ? ' request-proposal-button-compact' : ''}`} href={'/oportunidades/proposta?id=' + encodeURIComponent(id) + mode}><DetailIcon name="pencil" />{myProposalId ? 'Ver minha proposta' : 'Enviar Proposta'}</a>
 }
 
 function ProblemPhoto({ photo, index, onOpen }) {
@@ -38,7 +40,7 @@ function PhotoPreview({ photo, onClose }) {
   const dialogRef = useRef(null)
   useEffect(() => {
     const dialog = dialogRef.current
-    dialog.showModal()
+    if (!dialog.open) dialog.showModal()
     return () => dialog.close()
   }, [])
   return <dialog className="request-photo-preview" ref={dialogRef} aria-label="Foto ampliada do problema" onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose() }}>
@@ -70,7 +72,7 @@ function OpportunityDetailsPage() {
           <div><h1>Detalhe do Pedido</h1><p>Leia o escopo completo antes de enviar sua proposta.</p></div>
           <div className="request-heading-actions">
             <a className="request-back-button" href="/oportunidades"><DetailIcon name="arrow" />Voltar ao Feed</a>
-            {opportunity && <ProposalButton compact id={opportunity.id} />}
+            {opportunity && <ProposalButton compact opportunity={opportunity} />}
           </div>
         </header>
         {loading && <section className="request-card request-feedback" role="status"><span className="request-loading-indicator" aria-hidden="true" />Carregando pedido…</section>}
@@ -119,7 +121,7 @@ function OpportunityDetailsPage() {
               </dl>
             </section>
             <div className="request-action-panel">
-              <ProposalButton id={opportunity.id} />
+              <ProposalButton opportunity={opportunity} />
             </div>
           </aside>
         </div>}

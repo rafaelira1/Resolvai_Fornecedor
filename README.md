@@ -353,3 +353,7 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## Deploy no Render
+
+O Blueprint em render.yaml publica dist como Static Site. A regra /api/* aponta para https://resolvai-api.onrender.com; a segunda regra mantém as rotas do app ao atualizar a página. Publique a API Node atualizada antes do Fornecedor, pois a listagem da própria proposta e o reenvio dependem dela.

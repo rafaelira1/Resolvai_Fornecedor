@@ -28,7 +28,7 @@ export async function sendProposal(orderId, data, files, { auth = authSession } 
     const messages = {
       400: 'Confira os dados, a data de início e as fotos da proposta.',
       404: 'O pedido não está mais disponível ou não corresponde às suas especialidades.',
-      409: 'Este identificador já foi utilizado com outros dados. Volte ao pedido para iniciar outra proposta.',
+      409: 'A proposta já existe ou o envio entrou em conflito. Volte ao pedido para consultar a proposta.',
       413: 'As fotos ultrapassam o limite permitido. Use até 5 imagens de até 5 MB.',
       429: 'Muitos envios em pouco tempo. Aguarde alguns minutos antes de tentar novamente.',
     }
@@ -43,4 +43,28 @@ export async function sendProposal(orderId, data, files, { auth = authSession } 
   }
   providerDataCache.clear()
   return result
+}
+
+
+function proposalPath(orderId, proposalId) {
+  if (!uuid.test(orderId ?? '') || !uuid.test(proposalId ?? '')) throw new ApiError('Proposta não encontrada.', { status: 404 })
+  return '/api/v1/fornecedores/me/oportunidades/' + orderId + '/propostas/' + proposalId
+}
+
+export async function getProposal(orderId, proposalId, { signal, auth = authSession } = {}) {
+  const proposal = await auth.request(proposalPath(orderId, proposalId), { signal, invalidateOnNotFound: false })
+  if (proposal?.id !== proposalId || proposal.orderId !== orderId || !Array.isArray(proposal.portfolio)
+    || !['Sent', 'Viewed', 'Chosen', 'NotChosen'].includes(proposal.status)) throw new ApiError('Não foi possível carregar a proposta.')
+  return proposal
+}
+
+export async function updateProposal(orderId, proposalId, data, { auth = authSession } = {}) {
+  const proposal = await auth.request(proposalPath(orderId, proposalId), {
+    method: 'PATCH', body: data, invalidateOnNotFound: false,
+  })
+  if (proposal?.id !== proposalId || proposal.orderId !== orderId || !['Sent', 'Viewed'].includes(proposal.status)) {
+    throw new ApiError('Não foi possível confirmar o reenvio. Confira a proposta antes de tentar novamente.')
+  }
+  providerDataCache.clear()
+  return proposal
 }

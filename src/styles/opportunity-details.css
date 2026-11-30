@@ -141,3 +141,6 @@
 .request-main-column, .request-side-column { gap: var(--space-6); }
 @media (max-width: 1050px) { .request-detail-layout { grid-template-columns: minmax(0, 1fr); } .request-photo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .request-detail-heading p { font-size: var(--font-size-ui); } .request-scope-card, .request-client-card { padding: var(--space-5); } .request-detail-layout, .request-main-column, .request-side-column { gap: 18px; } .request-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.request-photo-preview { inset: 0; margin: auto; width: fit-content; height: fit-content; }
+.request-photo-preview > img { width: auto; }

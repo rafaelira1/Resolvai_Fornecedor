@@ -73,3 +73,5 @@
   .auth-layout .auth-card { padding-inline: 18px; }
   .auth-layout .label-row a { font-size: var(--font-size-note); }
 }
+
+.auth-layout { height: 100dvh; min-height: 0; overflow: auto; align-items: safe center; }
