@@ -21,6 +21,12 @@
 .provider-sidebar-navigation a:hover { color: var(--color-surface); background: var(--color-sidebar-hover); }
 .provider-sidebar-navigation a[aria-current='page'] { color: var(--color-on-primary); background: var(--color-primary); }
 .provider-sidebar-navigation svg, .provider-sidebar-signout svg, .provider-sidebar-close svg, .provider-sidebar-account > svg { width: var(--sidebar-icon-size); height: var(--sidebar-icon-size); flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.provider-sidebar-help { display: flex; flex-shrink: 0; align-items: center; gap: var(--sidebar-item-gap); padding: var(--sidebar-action-padding-block) var(--sidebar-action-padding-inline); margin: var(--sidebar-action-margin) 0 0; border-radius: var(--radius-sm); color: var(--color-sidebar-text); font-size: var(--font-size-ui); line-height: var(--line-height-body); text-decoration: none; }
+.provider-sidebar-help > span { flex: 1; white-space: nowrap; }
+.provider-sidebar-help svg { width: var(--sidebar-icon-size); height: var(--sidebar-icon-size); flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.provider-sidebar-help svg:last-child { width: var(--space-4); height: var(--space-4); color: var(--color-sidebar-muted); }
+.provider-sidebar-help:hover { color: var(--color-surface); background: var(--color-sidebar-hover); }
+.provider-sidebar-help[aria-current='page'] { color: var(--color-surface); background: var(--color-sidebar-hover); }
 .provider-sidebar-signout { display: flex; align-items: center; gap: var(--sidebar-item-gap); padding: var(--sidebar-action-padding-block) var(--sidebar-action-padding-inline); margin-top: var(--sidebar-action-margin); border-top: 1px solid var(--color-sidebar-divider); color: var(--color-sidebar-text); font-size: var(--font-size-ui); line-height: var(--line-height-body); text-decoration: none; }
 .provider-sidebar-signout:hover, .provider-sidebar-account:hover { background: var(--color-sidebar-hover); }
 .provider-sidebar-account { display: flex; align-items: center; flex-shrink: 0; gap: var(--sidebar-item-gap); padding: var(--sidebar-account-padding-block) var(--sidebar-account-padding-inline); padding-bottom: max(var(--sidebar-account-padding-block), env(safe-area-inset-bottom)); border-top: 1px solid var(--color-sidebar-divider); color: var(--color-surface); text-decoration: none; }

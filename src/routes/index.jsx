@@ -11,6 +11,7 @@ import PasswordRecoveryPage from '../pages/PasswordRecovery'
 import PasswordResetPage from '../pages/PasswordReset'
 import OrdersPage from '../pages/Orders'
 import ServiceOrderPage from '../pages/ServiceOrder'
+import HelpPage from '../pages/Help'
 import ProviderGuard from '../components/ProviderGuard'
 import ProviderLayout from '../components/layout/ProviderLayout'
 import { getCurrentLocation, getScreenPath, handleInternalLink } from '../services/navigation'
@@ -33,6 +34,7 @@ const screens = {
   '/oportunidades': OpportunitiesPage,
   '/oportunidades/detalhes': OpportunityDetailsPage,
   '/oportunidades/proposta': SendProposalPage,
+  '/ajuda': HelpPage,
   '/termos': () => <LegalPage document="terms" />,
   '/termos-de-uso': () => <LegalPage document="terms" />,
   '/privacidade': () => <LegalPage document="privacy" />,

@@ -11,6 +11,7 @@ const pages = {
   '/pedidos/detalhes': { title: 'Detalhes do pedido', activePage: 'orders', parent: 'Meus Pedidos', parentHref: '/pedidos' },
   '/perfil': { title: 'Perfil profissional', activePage: 'profile' },
   '/meu-perfil': { title: 'Perfil profissional', activePage: 'profile' },
+  '/ajuda': { title: 'Central de ajuda', activePage: 'help' },
 }
 
 export default function ProviderLayout({ children, currentPath = '/home' }) {
