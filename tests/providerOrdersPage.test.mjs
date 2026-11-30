@@ -46,7 +46,12 @@ async function renderPage(t, screen, fetcher) {
 }
 
 function fetchData(url) {
-  if (url.includes('/proposals?')) return Response.json(proposalsPage())
+  if (url.includes('/proposals?')) {
+    const status = new URL(url, 'http://test.invalid').searchParams.get('status')
+    if (status === 'sent') return Response.json(proposalsPage([proposal({ id: '30000000-0000-4000-8000-0000000000aa', orderId: secondId, orderTitle: 'Proposta aguardando o cliente', status: 'Sent', value: 380 })]))
+    if (status === 'viewed') return Response.json(proposalsPage([]))
+    return Response.json(proposalsPage())
+  }
   if (url.endsWith('/summary')) return Response.json(summary)
   if (url.includes('/oportunidades?')) return Response.json(opportunities)
   return Response.json(details())
@@ -76,8 +81,12 @@ test('loading, empty, failure and retry are distinct in My Orders', async t => {
   assert.doesNotMatch(page.text(), /Você não tem pedidos/)
   await act(async () => release(Response.json(proposalsPage([]))))
   assert.match(page.text(), /Você não tem pedidos aceitos/)
-  mode = 'failure'
-  await page.click('Atualizar')
+  assert.equal(page.renderer.root.findAllByType('button').filter(node => node.children.includes('Atualizar')).length, 0, 'no manual refresh button; reloading the page refreshes the list')
+})
+
+test('a failed My Orders request shows the error and retry returns the real records', async t => {
+  let mode = 'failure'
+  const page = await renderPage(t, 'OrdersPage', async url => mode === 'failure' ? Response.json({}, { status: 500 }) : fetchData(url))
   assert.ok(page.renderer.root.findByProps({ role: 'alert' }))
   assert.doesNotMatch(page.text(), /Você não tem pedidos aceitos/)
   mode = 'success'
@@ -90,7 +99,10 @@ test('Home loads real summary, opportunities and contracted orders without fake 
   const page = await renderPage(t, 'HomePage', async url => { calls.push(url); return fetchData(url) })
   for (const value of ['Serviço contratado real', 'Oportunidade real do banco', 'Fornecedor real', 'Maria']) assert.match(page.text(), new RegExp(value))
   assert.ok(calls.some(url => url.endsWith('/summary')))
-  assert.ok(calls.some(url => url.includes('pageSize=4')))
+  assert.match(page.text(), /Propostas enviadas/)
+  assert.match(page.text(), /Proposta aguardando o cliente/)
+  assert.ok(page.renderer.root.findAllByType('a').some(node => node.props.href === '/oportunidades?aba=propostas'))
+  assert.ok(calls.some(url => url.includes('pageSize=4') && url.includes('excludeMine=true')), 'recent opportunities hide orders already answered')
   const links = page.renderer.root.findAllByType('a').map(node => node.props.href)
   assert.ok(links.includes(`/pedidos/detalhes?id=${id}`))
   assert.ok(links.includes(`/oportunidades/detalhes?id=${secondId}`))
@@ -108,7 +120,7 @@ test('Home keeps successful sections when opportunities fail and retries only th
   assert.match(page.text(), /Oportunidade real do banco/)
 })
 
-test('late responses cannot replace refreshed orders, and logout removes previous account data', async t => {
+test('focus and pageshow reuse in-flight and fresh orders, and logout removes previous account data', async t => {
   const pending = []
   const page = await renderPage(t, 'OrdersPage', async (url, options) => {
     if (url.includes('/proposals?')) return new Promise(resolve => pending.push({ resolve, signal: options.signal }))
@@ -119,25 +131,22 @@ test('late responses cannot replace refreshed orders, and logout removes previou
   await act(async () => pending[0].resolve(Response.json(proposalsPage())))
   await act(async () => page.events.dispatchEvent(new Event('pageshow')))
   assert.equal(pending.length, 1, 'fresh data is reused')
-  await page.click('Atualizar')
-  assert.match(page.text(), /Serviço contratado real/, 'background refresh keeps confirmed data visible')
-  await page.click('Atualizar')
-  assert.equal(pending.length, 2, 'concurrent refreshes reuse the existing request')
-  assert.equal(pending[1].signal.aborted, false)
-  await act(async () => pending[1].resolve(Response.json(proposalsPage())))
   assert.match(page.text(), /Serviço contratado real/)
   await act(async () => page.auth.logout())
   assert.doesNotMatch(page.text(), /Serviço contratado real/)
 })
 
-test('real order detail survives reload; absent or unchosen orders show error without fallback or logout', async t => {
-  let mode = 'success'
-  const page = await renderPage(t, 'ServiceOrderPage', async () => mode === 'success' ? Response.json(details()) : Response.json({}, { status: 404 }))
+test('real order detail shows the accepted proposal and has no manual refresh buttons', async t => {
+  const page = await renderPage(t, 'ServiceOrderPage', async () => Response.json(details()))
   assert.match(page.text(), /Escopo real do banco/)
   assert.match(page.text(), /Proposta aceita/)
   assert.doesNotMatch(page.text(), /escrow|Pagamento confirmado|Marcar como concluído|demonstração/)
-  mode = 'missing'
-  await page.click('Atualizar pedido')
+  const buttons = () => page.renderer.root.findAllByType('button').map(node => node.children.join(''))
+  assert.ok(!buttons().includes('Atualizar pedido') && !buttons().includes('Atualizar contrato'), 'no manual refresh buttons; reloading the page refreshes the order')
+})
+
+test('an absent or unchosen order shows an error without fallback or logout', async t => {
+  const page = await renderPage(t, 'ServiceOrderPage', async () => Response.json({}, { status: 404 }))
   assert.match(page.text(), /Pedido não encontrado/)
   assert.doesNotMatch(page.text(), /Escopo real do banco/)
   assert.ok(page.auth.getSnapshot())

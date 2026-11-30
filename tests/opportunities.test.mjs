@@ -65,3 +65,16 @@ test('photos only open supported public web URLs', () => {
   assert.equal(getOpportunityPhotoUrl('https://example.invalid/photo.jpg'), 'https://example.invalid/photo.jpg')
   for (const value of ['javascript:alert(1)', 'data:text/html,test', '/private/path', 'https://user:password@example.invalid/photo.jpg']) assert.equal(getOpportunityPhotoUrl(value), null)
 })
+
+test('excludeMine is sent only when requested and a response that still contains answered orders is rejected', async () => {
+  const item = { id: '20000000-0000-4000-8000-000000000001', title: 'Pedido', category: 'Elétrica', specialtyCode: 'eletrica', createdAt: '2026-11-01T12:00:00Z', proposalsCount: 1 }
+  const answered = { ...item, myProposalId: '40000000-0000-4000-8000-000000000001' }
+  const body = items => ({ items, page: 1, pageSize: 10, totalItems: items.length, totalPages: items.length ? 1 : 0, specialties: [{ codigo: 'eletrica', nome: 'Elétrica' }] })
+  const urls = []
+  const auth = items => ({ request: async url => { urls.push(new URL(url, 'http://test.invalid').searchParams); return body(items) } })
+  await getOpportunities({ auth: auth([answered]) })
+  await getOpportunities({ auth: auth([item]), excludeMine: true })
+  assert.equal(urls[0].has('excludeMine'), false)
+  assert.equal(urls[1].get('excludeMine'), 'true')
+  await assert.rejects(getOpportunities({ auth: auth([answered]), excludeMine: true }))
+})

@@ -141,6 +141,10 @@
   grid-template-columns: minmax(220px, 1.7fr) minmax(130px, 1fr) minmax(130px, 0.9fr) minmax(150px, 1fr) 60px;
 }
 
+.sent-proposals-table .home-table-row {
+  grid-template-columns: minmax(220px, 1.7fr) minmax(110px, .8fr) minmax(130px, .9fr) minmax(120px, .8fr) 60px;
+}
+
 .active-orders-table .home-table-row {
   grid-template-columns: minmax(200px, 1.4fr) minmax(110px, 0.8fr) minmax(125px, 0.9fr) minmax(135px, 1fr) minmax(130px, 0.9fr) minmax(90px, 0.7fr) 76px;
 }
@@ -239,6 +243,7 @@
   .home-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .opportunities-table { min-width: 890px; }
   .active-orders-table { min-width: 1030px; }
+  .sent-proposals-table { min-width: 760px; }
 }
 
 @media (max-width: 720px) {
@@ -314,3 +319,8 @@
 @media (max-width: 560px) { .home-welcome-banner { display: block; min-height: var(--hero-min-height); padding: var(--hero-padding-block) var(--hero-padding-inline); } .provider-house-illustration { width: 190px; max-width: 100%; margin: 6px auto -4px; } .home-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--stat-grid-gap); } .home-summary-top { align-items: flex-start; } .home-summary-icon { width: 28px; height: 28px; } .home-summary-icon svg { width: 17px; height: 17px; } .home-card-header { gap: var(--space-3); } .home-card-header > a { flex-shrink: 0; padding: var(--space-2) 10px; } }
 
 .home-summary-card > small { color: var(--home-muted); }
+
+.home-proposal-status { width: fit-content; padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 7px; font-size: var(--font-size-caption); font-weight: var(--font-weight-bold); white-space: nowrap; }
+.home-proposal-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.home-proposal-status.sent { color: #3d5a80; background: #edf2f8; }
+.home-proposal-status.viewed { color: #c97800; background: var(--color-warning-soft); }

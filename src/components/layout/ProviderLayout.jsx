@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import ProviderSidebar from '../dashboard/Sidebar'
-import { useProviderSession } from '../../hooks/useProviderSession'
 import '../../styles/layout.css'
 
 const pages = {
@@ -15,13 +14,10 @@ const pages = {
 }
 
 export default function ProviderLayout({ children, currentPath = '/home' }) {
-  const session = useProviderSession()
   const page = pages[currentPath.split('?')[0].replace(/\/$/, '')] ?? pages['/home']
   const [mobileOpen, setMobileOpen] = useState(false)
   const sidebarRef = useRef(null)
   const contentRef = useRef(null)
-  const displayName = session?.profile?.nomeExibicao || session?.user.name || 'Minha conta'
-  const initials = displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'F'
   useEffect(() => {
     const close = () => setMobileOpen(false)
     window.addEventListener('popstate', close)
@@ -71,7 +67,6 @@ export default function ProviderLayout({ children, currentPath = '/home' }) {
             <button className="provider-mobile-menu" type="button" aria-label="Abrir menu de navegação" aria-controls="provider-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button>
             <nav className="provider-breadcrumb" aria-label="Localização"><span>Fornecedor</span><span aria-hidden="true">/</span>{page.parent && <><a href={page.parentHref}>{page.parent}</a><span aria-hidden="true">/</span></>}<strong aria-current="page">{page.title}</strong></nav>
           </div>
-          <a className="provider-topbar-account" href="/meu-perfil" aria-label={`Abrir perfil de ${displayName}`}><span>{displayName}</span><span className="provider-topbar-avatar" aria-hidden="true">{initials}</span></a>
         </header>
         <main ref={contentRef} id="provider-main" className="provider-main-content" tabIndex="-1">{children}</main>
       </div>

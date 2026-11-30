@@ -46,6 +46,46 @@ export async function sendProposal(orderId, data, files, { auth = authSession } 
 }
 
 
+const openStatuses = { Sent: 'sent', Viewed: 'viewed' }
+const optionalText = value => value === undefined || typeof value === 'string'
+const listFailure = () => new ApiError('Não foi possível carregar suas propostas enviadas. Tente novamente.')
+
+function validListedProposal(item, status) {
+  return item && uuid.test(item.id) && uuid.test(item.orderId) && item.status === status
+    && typeof item.orderTitle === 'string' && item.orderTitle.trim().length > 0
+    && typeof item.orderStatus === 'string' && Number.isFinite(item.value) && item.value > 0
+    && Number.isFinite(Date.parse(item.createdAt))
+    && ['orderCategory', 'orderLocation', 'deadline', 'description', 'warranty'].every(field => optionalText(item[field]))
+    && (item.deadlineDays === undefined || (Number.isInteger(item.deadlineDays) && item.deadlineDays > 0))
+}
+
+// Proposals still awaiting the client's decision: sent or viewed, on an order that remains open.
+// Those are the only ones the provider can still adjust; chosen ones move to "Meus Pedidos".
+export async function getOpenProposals({ signal, auth = authSession } = {}) {
+  const proposals = []
+  const seen = new Set()
+  for (const [status, query] of Object.entries(openStatuses)) {
+    let page = 1
+    let totalPages
+    do {
+      const result = await auth.request(`/api/v1/provider/proposals?status=${query}&page=${page}&pageSize=50`, { signal })
+      if (!result || !Array.isArray(result.items) || !result.items.every(item => validListedProposal(item, status))
+        || result.page !== page || result.pageSize !== 50 || result.items.length > 50
+        || !Number.isSafeInteger(result.totalItems) || result.totalItems < 0
+        || result.totalPages !== Math.ceil(result.totalItems / 50)
+        || (totalPages !== undefined && result.totalPages !== totalPages)) throw listFailure()
+      totalPages = result.totalPages
+      for (const item of result.items) {
+        if (seen.has(item.id.toLowerCase())) throw listFailure()
+        seen.add(item.id.toLowerCase())
+        if (item.orderStatus === 'Pending') proposals.push(item)
+      }
+      page++
+    } while (page <= totalPages)
+  }
+  return proposals.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id))
+}
+
 function proposalPath(orderId, proposalId) {
   if (!uuid.test(orderId ?? '') || !uuid.test(proposalId ?? '')) throw new ApiError('Proposta não encontrada.', { status: 404 })
   return '/api/v1/fornecedores/me/oportunidades/' + orderId + '/propostas/' + proposalId

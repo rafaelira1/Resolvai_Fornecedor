@@ -34,7 +34,6 @@ function OrdersPage() {
       <div className="orders-content">
         <header className="orders-heading">
           <div><h1>Meus Pedidos <OrderIcon name="tool" /></h1><p>Pedidos em que sua proposta foi aceita</p></div>
-          <button className="orders-button secondary compact" type="button" onClick={reload} disabled={loading}>Atualizar</button>
         </header>
         {loading && <p className="orders-empty" role="status">Carregando seus pedidos…</p>}
         {error && <div className="orders-error" role="alert"><p>{error.message}</p><button className="orders-button secondary" type="button" onClick={reload}>Tentar novamente</button></div>}

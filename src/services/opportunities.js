@@ -14,8 +14,10 @@ function validOpportunity(item) {
     && optionalText(item.location) && optionalText(item.urgency)
 }
 
-export async function getOpportunities({ page = 1, pageSize = 10, search = '', category = '', sort = 'recent', signal, auth = authSession } = {}) {
+export async function getOpportunities({ page = 1, pageSize = 10, search = '', category = '', sort = 'recent', excludeMine = false, signal, auth = authSession } = {}) {
   const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize), search: search.trim(), category, sort })
+  // Hides orders where this provider already has a proposal, before pagination and totals.
+  if (excludeMine) query.set('excludeMine', 'true')
   const result = await auth.request(`${base}?${query}`, { signal })
   if (!result || !Array.isArray(result.items) || !result.items.every(validOpportunity)
     || result.page !== page || result.pageSize !== pageSize || result.items.length > pageSize
@@ -24,7 +26,8 @@ export async function getOpportunities({ page = 1, pageSize = 10, search = '', c
     || new Set(result.items.map(item => item.id)).size !== result.items.length
     || !Array.isArray(result.specialties)
     || !result.specialties.every(item => nonempty(item.codigo) && nonempty(item.nome))
-    || !result.items.every(item => result.specialties.some(specialty => specialty.codigo === item.specialtyCode))) {
+    || !result.items.every(item => result.specialties.some(specialty => specialty.codigo === item.specialtyCode))
+    || (excludeMine && result.items.some(item => item.myProposalId !== undefined))) {
     throw new ApiError('Não foi possível carregar as oportunidades. Tente novamente.')
   }
   return result

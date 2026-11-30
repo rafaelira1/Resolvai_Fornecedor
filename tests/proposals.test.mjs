@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { sendProposal } from '../src/services/proposals.js'
+import { getOpenProposals, sendProposal } from '../src/services/proposals.js'
 
 const orderId = '20000000-0000-4000-8000-000000000001'
 const data = { requestId: '30000000-0000-4000-8000-000000000001', valueCents: 145000, deadline: '3 dias', startDate: '2099-01-01', description: ' Diagnóstico e reparo completo do circuito elétrico. ', materials: ' Tomada ', guaranteePeriod: '90 dias', guaranteeType: 'Reexecução gratuita', guaranteeConditions: ' Serviços realizados ' }
@@ -34,4 +34,24 @@ test('invalid values never send a proposal; network and malformed success remain
     } } }), error => error.uncertain === true && !error.message.includes('private'))
     assert.equal(attempts, 1)
   }
+})
+
+test('open proposals merge sent and viewed pages, keep only open orders and reject malformed lists', async () => {
+  const proposal = (n, changes = {}) => ({ id: `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`, orderId, orderTitle: `Pedido ${n}`, orderStatus: 'Pending', status: 'Sent', value: 100, createdAt: `2026-10-01T00:00:${String(n % 60).padStart(2, '0')}Z`, ...changes })
+  const pages = {
+    'sent:1': { items: Array.from({ length: 50 }, (_, i) => proposal(i + 1, i === 0 ? { orderStatus: 'Cancelled' } : {})), page: 1, pageSize: 50, totalItems: 51, totalPages: 2 },
+    'sent:2': { items: [proposal(51)], page: 2, pageSize: 50, totalItems: 51, totalPages: 2 },
+    'viewed:1': { items: [proposal(52, { status: 'Viewed', createdAt: '2026-12-01T00:00:00Z' })], page: 1, pageSize: 50, totalItems: 1, totalPages: 1 },
+  }
+  const urls = []
+  const result = await getOpenProposals({ auth: { request: async url => {
+    urls.push(url)
+    const query = new URL(url, 'http://test.invalid').searchParams
+    return pages[`${query.get('status')}:${query.get('page')}`]
+  } } })
+  assert.equal(urls.length, 3)
+  assert.equal(result.length, 51, 'the cancelled order is left out')
+  assert.equal(result[0].status, 'Viewed', 'most recent first')
+  const wrongStatus = { items: [proposal(1, { status: 'Chosen' })], page: 1, pageSize: 50, totalItems: 1, totalPages: 1 }
+  await assert.rejects(getOpenProposals({ auth: { request: async () => wrongStatus } }), /propostas enviadas/)
 })

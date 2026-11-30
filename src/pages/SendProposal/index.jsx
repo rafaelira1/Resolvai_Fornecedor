@@ -18,14 +18,24 @@ function FormIcon({ name }) {
     send: <><path d="m3 3 18 9-18 9 4-9Z" /><path d="M7 12h14" /></>,
     close: <path d="m6 6 12 12M6 18 18 6" />,
     document: <><path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8m-8 4h5" /></>,
+    check: <path d="m5 12.5 4.5 4.5L19 7" />,
+    list: <><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>,
+    pencil: <><path d="M4 20h4L19 9l-4-4L4 16Z" /><path d="m13.5 6.5 4 4" /></>,
+    search: <><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></>,
   }
   return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">{paths[name]}</svg>
 }
+
+const sentProposalsHref = '/oportunidades?aba=propostas'
+const formatDate = value => value ? value.split('-').reverse().join('/') : ''
 
 function SendProposalPage() {
   const params = new URLSearchParams(window.location.search)
   const id = params.get('id')
   const view = params.get('modo') === 'ver'
+  // The "Propostas enviadas" list links with the proposal id, so the page does not depend
+  // on the opportunity detail reporting myProposalId.
+  const linkedProposalId = params.get('proposta')
   const load = useCallback(options => getOpportunity(id, options), [id])
   const { data: opportunity, loading, error, reload } = useProviderData(load, { cacheKey: providerCacheKeys.opportunity(id) })
 
@@ -35,39 +45,40 @@ function SendProposalPage() {
     <button type="button" className="send-proposal-back" onClick={reload}>Tentar novamente</button>
     <a className="send-proposal-back" href="/oportunidades">Voltar ao feed</a>
   </section>
-  if (!opportunity.myProposalId) return <ProposalForm key={opportunity.id} opportunity={opportunity} />
-  return <ExistingProposal key={opportunity.myProposalId} opportunity={opportunity} view={view} />
+  const proposalId = opportunity.myProposalId ?? linkedProposalId
+  if (!proposalId) return <ProposalForm key={opportunity.id} opportunity={opportunity} />
+  return <ExistingProposal key={proposalId} opportunity={opportunity} proposalId={proposalId} view={view} />
 }
 
-function ExistingProposal({ opportunity, view }) {
-  const { id, myProposalId } = opportunity
-  const load = useCallback(options => getProposal(id, myProposalId, options), [id, myProposalId])
-  const { data: proposal, loading, error, reload } = useProviderData(load, { cacheKey: 'proposal:' + id + ':' + myProposalId })
+function ExistingProposal({ opportunity, proposalId, view }) {
+  const { id } = opportunity
+  const load = useCallback(options => getProposal(id, proposalId, options), [id, proposalId])
+  const { data: proposal, loading, error, reload } = useProviderData(load, { cacheKey: 'proposal:' + id + ':' + proposalId })
   const back = '/oportunidades/detalhes?id=' + encodeURIComponent(id)
 
   if (loading) return <section className="send-proposal-card send-proposal-feedback" role="status">Carregando sua proposta…</section>
   if (!proposal) return <section className="send-proposal-card send-proposal-feedback" role="alert">
     <p>{error?.message ?? 'A proposta não está disponível.'}</p>
     <button type="button" className="send-proposal-back" onClick={reload}>Tentar novamente</button>
-    <a className="send-proposal-back" href={back}>Voltar ao pedido</a>
+    <a className="send-proposal-back" href={sentProposalsHref}>Voltar às propostas enviadas</a>
   </section>
   const editable = ['Sent', 'Viewed'].includes(proposal.status)
   if (!view && editable) return <ProposalForm opportunity={opportunity} existing={proposal} />
   return <section className="send-proposal-page">
     <header className="send-proposal-heading"><div><h1>Minha proposta</h1><p>{opportunity.title}</p></div>
-      <a className="send-proposal-back" href={back}>Voltar ao pedido</a>
+      <a className="send-proposal-back" href={back}>Visualizar Pedido</a>
     </header>
     <article className="send-proposal-card proposal-receipt">
       <dl className="proposal-receipt-facts">
         <div><dt>Valor</dt><dd>{currency(Math.round(proposal.value * 100))}</dd></div>
         <div><dt>Prazo</dt><dd>{proposal.deadline || 'Não informado'}</dd></div>
-        {proposal.startDate && <div><dt>Data de início</dt><dd>{proposal.startDate.split('-').reverse().join('/')}</dd></div>}
+        {proposal.startDate && <div><dt>Data de início</dt><dd>{formatDate(proposal.startDate)}</dd></div>}
         <div><dt>Garantia</dt><dd>{proposal.warranty?.text || 'Não informada'}</dd></div>
       </dl>
       <h2>Descrição</h2><p>{proposal.description || 'Não informada'}</p>
       {proposal.materials && <><h2>Materiais</h2><p>{proposal.materials}</p></>}
       <PortfolioImages photos={proposal.portfolio} />
-      {editable && <a className="send-proposal-submit" href={'/oportunidades/proposta?id=' + encodeURIComponent(id)}>Editar e reenviar proposta</a>}
+      {editable && <a className="send-proposal-submit" href={'/oportunidades/proposta?id=' + encodeURIComponent(id) + '&proposta=' + encodeURIComponent(proposal.id)}><FormIcon name="pencil" />Ajustar proposta</a>}
     </article>
   </section>
 }
@@ -164,16 +175,8 @@ function ProposalForm({ opportunity, existing }) {
     }
   }
 
-  if (sent) return <section className="send-proposal-page">
-    <div className="send-proposal-card proposal-receipt proposal-success-page" role="status">
-      <h1>{existing ? 'Proposta reenviada com sucesso!' : 'Proposta enviada com sucesso!'}</h1>
-      <p>Sua proposta de {currency(Math.round(sent.value * 100))} para {opportunity.title} está disponível para o cliente.</p>
-      <div className="proposal-success-actions">
-        <a className="send-proposal-back" href={'/oportunidades/detalhes?id=' + encodeURIComponent(id)}>Voltar ao pedido</a>
-        <a className="send-proposal-submit" href="/oportunidades">Ver mais pedidos disponíveis</a>
-      </div>
-    </div>
-  </section>
+  if (sent) return <ProposalSuccess opportunity={opportunity} updated={Boolean(existing)} proposal={sent}
+    fallback={{ deadline, startDate, guaranteePeriod, guaranteeType }} onAdjust={existing ? () => setSent(null) : undefined} />
 
   return <section className="send-proposal-page">
     <div className="send-proposal-container">
@@ -235,6 +238,62 @@ function ProposalForm({ opportunity, existing }) {
           <p className="send-proposal-preview-note">A taxa de 10% é ilustrativa e não é descontada do valor salvo da proposta.</p>
         </aside>
       </form>
+    </div>
+  </section>
+}
+
+function ProposalSuccess({ opportunity, proposal, updated, fallback, onAdjust }) {
+  const titleRef = useRef(null)
+  const deadline = proposal.deadline || fallback.deadline
+  const startDate = proposal.startDate || fallback.startDate
+  const warrantyPeriod = proposal.warranty?.period || fallback.guaranteePeriod
+  const warrantyType = proposal.warranty?.type || fallback.guaranteeType
+  const warranty = [warrantyPeriod, warrantyType].filter(Boolean).join(' · ') || proposal.warranty?.text || 'Não informada'
+  const adjustHref = `/oportunidades/proposta?id=${encodeURIComponent(opportunity.id)}&proposta=${encodeURIComponent(proposal.id)}`
+
+  useEffect(() => {
+    document.title = `${updated ? 'Proposta atualizada' : 'Proposta enviada'} | ResolvAI`
+    titleRef.current?.focus?.()
+  }, [updated])
+
+  return <section className="send-proposal-page proposal-success" aria-labelledby="proposal-success-title">
+    <div className="proposal-success-card">
+      <div className="proposal-success-main" role="status">
+        <span className="proposal-success-icon" aria-hidden="true"><FormIcon name="check" /></span>
+        <h1 id="proposal-success-title" ref={titleRef} tabIndex="-1">{updated ? 'Proposta atualizada com sucesso!' : 'Proposta enviada com sucesso!'}</h1>
+        <p>{updated
+          ? 'O cliente já vê os novos valores e condições da sua proposta.'
+          : 'O cliente já pode analisar sua proposta. Ela fica em Propostas enviadas até a decisão dele.'}</p>
+        <ol className="proposal-success-steps" aria-label="Próximos passos">
+          <li><span>1</span>O cliente compara as propostas recebidas.</li>
+          <li><span>2</span>Até ele escolher, você pode ajustar valor, prazo e garantia.</li>
+          <li><span>3</span>Se for escolhida, o serviço aparece em Meus Pedidos.</li>
+        </ol>
+        <div className="proposal-success-buttons">
+          <a className="send-proposal-submit" href={sentProposalsHref}><FormIcon name="list" />Ver propostas enviadas</a>
+          {onAdjust
+            ? <button type="button" className="send-proposal-back" onClick={onAdjust}><FormIcon name="pencil" />Ajustar novamente</button>
+            : <a className="send-proposal-back" href={adjustHref}><FormIcon name="pencil" />Ajustar proposta</a>}
+          <a className="send-proposal-back" href="/oportunidades"><FormIcon name="search" />Ver oportunidades</a>
+        </div>
+      </div>
+      <aside className="proposal-success-summary" aria-labelledby="proposal-success-summary-title">
+        <h2 id="proposal-success-summary-title"><FormIcon name="document" />Resumo da proposta</h2>
+        <div className="proposal-success-order">
+          <strong>{opportunity.title}</strong>
+          <span>{opportunity.category}{opportunity.location ? ` · ${opportunity.location}` : ''}</span>
+        </div>
+        <div className="proposal-success-value">
+          <span>Valor total</span>
+          <strong>{currency(Math.round(proposal.value * 100))}</strong>
+        </div>
+        <dl className="proposal-success-facts">
+          <div><dt>Prazo de execução</dt><dd>{deadline || 'Não informado'}</dd></div>
+          <div><dt>Início disponível</dt><dd>{startDate ? formatDate(startDate) : 'A combinar'}</dd></div>
+          <div className="full"><dt>Garantia</dt><dd>{warranty}</dd></div>
+        </dl>
+        <p className="proposal-success-status"><span aria-hidden="true" />Aguardando o cliente</p>
+      </aside>
     </div>
   </section>
 }

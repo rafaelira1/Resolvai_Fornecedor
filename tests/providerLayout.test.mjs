@@ -68,3 +68,10 @@ test('navigation closes the drawer and keeps the shared shell available',async t
   assert.equal(page.document.body.style.overflow,'')
   assert.equal(page.renderer.root.findAllByType('main').length,1)
 })
+
+test('the top bar has no account shortcut; the profile link lives only in the sidebar',async t=>{
+  const page=await layout(t)
+  const header=page.renderer.root.findByType('header')
+  assert.equal(header.findAllByType('a').filter(n=>n.props.href==='/meu-perfil').length,0)
+  assert.equal(page.renderer.root.findAllByType('a').filter(n=>n.props.href==='/meu-perfil').length,1)
+})

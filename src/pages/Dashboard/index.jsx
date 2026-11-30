@@ -4,13 +4,15 @@ import HouseIllustration from '../../components/dashboard/HouseIllustration'
 import { formatOrderCurrency, groupOrders, orderStatuses } from '../../data/orders'
 import { getMyOrders, getProviderSummary } from '../../services/orders'
 import { getOpportunities, formatOpportunityDate } from '../../services/opportunities'
+import { getOpenProposals } from '../../services/proposals'
 import { useProviderData } from '../../hooks/useProviderData'
 import { useProviderSession } from '../../hooks/useProviderSession'
 import { providerCacheKeys } from '../../services/providerCacheData'
 import { prefetchOpportunity } from '../../services/opportunityPrefetch'
 import '../../styles/dashboard.css'
 
-const loadRecentOpportunities = options => getOpportunities({ ...options, pageSize: 4, sort: 'recent' })
+const currency = value => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
+const loadRecentOpportunities = options => getOpportunities({ ...options, pageSize: 4, sort: 'recent', excludeMine: true })
 
 function SummaryCard({ label, value, detail, color, icon }) {
   return <article className={`home-summary-card home-summary-card--${color}`}><div className="home-summary-top"><span>{label}</span><span className="home-summary-icon"><OrderIcon name={icon} /></span></div><strong>{value}</strong><small>{detail}</small></article>
@@ -25,7 +27,8 @@ function HomePage() {
   const displayName = session?.profile?.nomeExibicao || session?.user?.name || ''
   const orders = useProviderData(getMyOrders, { cacheKey: providerCacheKeys.orders })
   const summary = useProviderData(getProviderSummary, { cacheKey: providerCacheKeys.summary })
-  const opportunities = useProviderData(loadRecentOpportunities, { cacheKey: providerCacheKeys.opportunities({ pageSize: 4 }) })
+  const opportunities = useProviderData(loadRecentOpportunities, { cacheKey: providerCacheKeys.opportunities({ pageSize: 4, excludeMine: true }) })
+  const proposals = useProviderData(getOpenProposals, { cacheKey: providerCacheKeys.openProposals })
   const { active, completed } = groupOrders(orders.data ?? [])
   const totals = summary.data
   const cards = [
@@ -68,6 +71,24 @@ function HomePage() {
                 <span role="cell">{formatOpportunityDate(item.createdAt)}</span>
                 <span role="cell">{item.proposalsCount}</span>
                 <div role="cell"><a className="home-action-button" href={`/oportunidades/detalhes?id=${item.id}`} onMouseEnter={() => prefetchOpportunity(item.id)} onFocus={() => prefetchOpportunity(item.id)} onPointerDown={() => prefetchOpportunity(item.id)}>Ver</a></div>
+              </div>)}
+            </div></div>)}
+        </section>
+
+        <section className="home-table-card" aria-labelledby="sent-proposals-title">
+          <header className="home-card-header"><div><p>Aguardando o cliente</p><h2 id="sent-proposals-title">Propostas enviadas</h2></div><a href="/oportunidades?aba=propostas">{proposals.data ? `Ver todas (${proposals.data.length})` : 'Ver todas'}</a></header>
+          {proposals.loading && <p className="home-request-message" role="status">Carregando propostas enviadas…</p>}
+          {proposals.error && <RequestError error={proposals.error} reload={proposals.reload} />}
+          {proposals.data && (proposals.data.length === 0
+            ? <p className="home-request-message">Você não tem propostas aguardando decisão do cliente.</p>
+            : <div className="home-table-scroll"><div className="home-data-table sent-proposals-table" role="table" aria-label="Propostas enviadas">
+              <div className="home-table-row home-table-head" role="row"><span role="columnheader">Pedido</span><span role="columnheader">Valor</span><span role="columnheader">Enviada em</span><span role="columnheader">Situação</span><span role="columnheader">Ação</span></div>
+              {proposals.data.slice(0, 4).map(proposal => <div className="home-table-row" role="row" key={proposal.id}>
+                <div className="home-request-title" role="cell"><strong>{proposal.orderTitle}</strong><small>{proposal.orderLocation || 'Local não informado'}</small></div>
+                <strong className="home-value" role="cell">{currency(proposal.value)}</strong>
+                <span role="cell">{formatOpportunityDate(proposal.createdAt)}</span>
+                <div role="cell"><span className={`home-proposal-status ${proposal.status.toLowerCase()}`}>{proposal.status === 'Viewed' ? 'Visualizada' : 'Enviada'}</span></div>
+                <div role="cell"><a className="home-action-button" href={`/oportunidades/proposta?id=${encodeURIComponent(proposal.orderId)}&proposta=${encodeURIComponent(proposal.id)}&modo=ver`} aria-label={`Ver proposta para ${proposal.orderTitle}`}>Ver</a></div>
               </div>)}
             </div></div>)}
         </section>

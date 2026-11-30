@@ -8,7 +8,6 @@ export default function ServiceContract({ order }) {
   const [loading, setLoading] = useState(true)
   const [signing, setSigning] = useState(false)
   const [error, setError] = useState('')
-  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -22,13 +21,7 @@ export default function ServiceContract({ order }) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [orderId, proposalId, revision])
-
-  function reload() {
-    setError('')
-    setLoading(true)
-    setRevision(value => value + 1)
-  }
+  }, [orderId, proposalId])
 
   async function sign() {
     if (!contract || contract.providerSignedAt || signing || loading) return
@@ -36,12 +29,12 @@ export default function ServiceContract({ order }) {
     setError('')
     try {
       const result = await signContract(proposalId, contract.textHash)
-      if (result.orderId !== orderId || !result.providerSignedAt) throw new Error('Atualize o contrato para conferir a assinatura.')
+      if (result.orderId !== orderId || !result.providerSignedAt) throw new Error('Recarregue a página para conferir a assinatura.')
       setContract(result)
     } catch (failure) {
       if (failure.status === 409) {
         setContract(null)
-        setError('O contrato foi atualizado. Recarregue e confira o estado antes de assinar.')
+        setError('O contrato foi atualizado. Recarregue a página e confira o estado antes de assinar.')
       } else {
         setError(failure.message)
       }
@@ -71,6 +64,5 @@ export default function ServiceContract({ order }) {
         </button>}
       </div>
     </div>}
-    {!loading && contract?.status !== 'Signed' && <button className="orders-button secondary" type="button" disabled={signing} onClick={reload}>Atualizar contrato</button>}
   </section>
 }
