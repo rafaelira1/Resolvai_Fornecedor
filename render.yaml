@@ -1,3 +1,4 @@
+# Deploy do Fornecedor no Render (Static Site). Ver a seção "Deploy no Render" do README.
 services:
   - type: web
     name: resolvai-fornecedor
@@ -5,13 +6,16 @@ services:
     branch: main
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
+    # Só publica depois que o CI do GitHub (lint, testes e build) passar.
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # URL da API no Render, lida no build (ex.: https://resolvai-api.onrender.com).
+      - key: VITE_API_BASE_URL
+        sync: false
+    # As rotas do app são controladas no navegador: qualquer caminho serve o index.html.
     routes:
-      - type: rewrite
-        source: /api/*
-        destination: https://resolvai-api.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
